@@ -57,6 +57,12 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   card (album, release date, label, credits; BitChord's views/likes/comments rows are dropped, Spotify
   publishes no counts). Its rule and action rows follow BitChord's `UpdateAvailableDialog.kt`.
   Reached from both song-options sheets
+- `ui/immersive/player/PlayerSkipMotion.kt`, from `sharedUi/.../ui/player/PlayerSkipMotion.kt` —
+  the skip conveyor (the leading triangle contracts, the trailing one slides into its place, a new
+  one grows behind) and the translucent press disc, on the Immersive transport's previous/next
+  glyphs. The two triangles are read from Material Icons' `FastForward`/`FastRewind` vectors rather
+  than BitChord's Compose Resources drawables, and BitChord's sharedUi foreground flag is replaced
+  by the activity lifecycle
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
