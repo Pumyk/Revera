@@ -244,20 +244,11 @@ internal fun ImmersiveSwitchRow(
             }
         }
         Spacer(Modifier.width(12.dp))
-        Switch(
+        // BitChord's iOS switch, read-out only: the row owns the tap.
+        com.music.spotui.ui.immersive.components.ImmersiveIosSwitch(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Immersive.Accent,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFF3A3A3F),
-                uncheckedBorderColor = Color.Transparent,
-                disabledCheckedTrackColor = Immersive.Accent.copy(alpha = 0.4f),
-                disabledUncheckedTrackColor = Color(0xFF2A2A2E),
-                disabledUncheckedBorderColor = Color.Transparent,
-            ),
         )
     }
 }

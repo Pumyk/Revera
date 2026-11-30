@@ -74,9 +74,10 @@ import com.music.spotui.ui.immersive.components.rememberImmersiveOverscrollFacto
 import com.music.spotui.ui.immersive.motion.ImmersiveMotion
 import com.music.spotui.ui.look.rememberArtworkColors
 import com.music.spotui.ui.look.rememberReduceMotion
+import com.music.spotui.ui.look.continuous
 
 /** The sheets' top corners (BitChord's `SHEET_SHAPE`). */
-val ImmersiveSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+val ImmersiveSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp).continuous()
 
 /** The ground of a sheet that is not about one cover (BitChord's player drawer, without its blur). */
 private val FlatSheetColor = Color(0xFF121212)

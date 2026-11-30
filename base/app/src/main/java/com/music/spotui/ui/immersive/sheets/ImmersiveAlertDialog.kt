@@ -8,9 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.music.spotui.ui.immersive.Immersive
 import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.look.continuous
 
 /** The corners of an Immersive dialog. */
-val ImmersiveDialogShape = RoundedCornerShape(28.dp)
+val ImmersiveDialogShape = RoundedCornerShape(28.dp).continuous()
 
 /**
  * A Material alert on glass, the dialog of the Immersive look: the same title, text and buttons
