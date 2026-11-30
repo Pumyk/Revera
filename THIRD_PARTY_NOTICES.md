@@ -63,6 +63,9 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   glyphs. The two triangles are read from Material Icons' `FastForward`/`FastRewind` vectors rather
   than BitChord's Compose Resources drawables, and BitChord's sharedUi foreground flag is replaced
   by the activity lifecycle
+- `ui/components/IosMenu.kt`, from `app/.../ui/components/IosMenu.kt` — the iOS-style popover menu
+  (frosted panel, rows, quick actions), grown from its anchor; frost is drawn from Orpheon's own
+  haze rather than BitChord's backdrop. Now the sort menu of the Immersive playlist/album pages
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
