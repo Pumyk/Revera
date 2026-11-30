@@ -103,7 +103,13 @@ import com.music.spotui.data.offline.OfflineStore
 import com.music.spotui.di.LocalPlayer
 import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.music.spotui.ui.components.DownloadAsk
+import com.music.spotui.ui.components.IosMenuPopover
+import com.music.spotui.ui.components.IosMenuRow
+import com.music.spotui.ui.immersive.shell.LocalImmersiveHaze
 import com.music.spotui.ui.components.FastScrollbar
 import com.music.spotui.ui.components.matchesFind
 import com.music.spotui.ui.components.withRowKeys
@@ -255,6 +261,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     // "Sort by" for the list, kept per list (also after leaving it or restarting the app).
     var sort by remember(p.uri) { mutableStateOf(TrackOrder.load(context, p.uri)) }
     var sortMenu by remember { mutableStateOf(false) }
+    var sortAnchor by remember { mutableStateOf<Rect?>(null) }
     var askRemoveDownloads by remember { mutableStateOf(false) }
     var playlistMenu by remember { mutableStateOf(false) }
     var addingSongs by remember { mutableStateOf(false) }
@@ -616,18 +623,12 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                         onClick = { finding = !finding },
                         tint = if (finding) Immersive.Accent else Immersive.Text,
                     )
-                    if (findable) Box {
+                    if (findable) Box(Modifier.onGloballyPositioned { sortAnchor = it.boundsInWindow() }) {
                         ImmersiveBarAction(
                             icon = Icons.Rounded.SwapVert,
                             contentDescription = stringResource(R.string.filter_and_sort_sort_section_title),
                             onClick = { sortMenu = true },
                             tint = if (sort.isCustom) Immersive.Text else Immersive.Accent,
-                        )
-                        SortMenu(
-                            open = sortMenu,
-                            sort = sort,
-                            onDismiss = { sortMenu = false },
-                            onSort = { sort = it; TrackOrder.save(context, p.uri, it) },
                         )
                     }
                     if (p.type == "playlist" || p.type == "album" || p.type == "liked" || p.type == "liked-artist") ImmersiveBarAction(
@@ -649,6 +650,19 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                 containerColor = Immersive.Raised,
                 contentColor = Immersive.Text,
                 actionContentColor = Immersive.Accent,
+            )
+        }
+        // The sort menu, BitChord's iOS-style popover, grown from the sort button.
+        IosMenuPopover(
+            item = if (sortMenu) sort else null,
+            anchor = sortAnchor,
+            onDismiss = { sortMenu = false },
+            hazeState = LocalImmersiveHaze.current,
+        ) { current ->
+            SortMenuRows(
+                sort = current,
+                onDismiss = { sortMenu = false },
+                onSort = { sort = it; TrackOrder.save(context, p.uri, it) },
             )
         }
     }
@@ -902,37 +916,33 @@ private fun DownloadCircle(downloaded: Int, total: Int, busy: Boolean, kept: Boo
     }
 }
 
-/** The sort menu: picking the sort already chosen flips its direction (the arrow shows it). */
+/** The sort menu's rows: picking the sort already chosen flips its direction (the arrow shows it). */
 @Composable
-private fun SortMenu(open: Boolean, sort: TrackOrder, onDismiss: () -> Unit, onSort: (TrackOrder) -> Unit) {
-    DropdownMenu(expanded = open, onDismissRequest = onDismiss, containerColor = Immersive.Raised) {
-        Text(
-            stringResource(R.string.filter_and_sort_sort_section_title),
-            style = Immersive.Caption,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        )
-        TrackSort.entries.forEach { option ->
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(option.label),
-                        style = Immersive.Body.copy(color = if (option == sort.sort) Immersive.Accent else Immersive.Text),
+private fun SortMenuRows(sort: TrackOrder, onDismiss: () -> Unit, onSort: (TrackOrder) -> Unit) {
+    Text(
+        stringResource(R.string.filter_and_sort_sort_section_title),
+        style = Immersive.Caption,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+    )
+    TrackSort.entries.forEach { option ->
+        val chosen = option == sort.sort
+        IosMenuRow(
+            label = stringResource(option.label),
+            icon = null,
+            labelColor = if (chosen) Immersive.Accent else null,
+            onClick = {
+                onDismiss()
+                onSort(if (chosen) sort.copy(reversed = !sort.reversed) else TrackOrder(option))
+            },
+            trailing = if (chosen) {
+                {
+                    Icon(
+                        if (sort.reversed) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                        contentDescription = null, tint = Immersive.Accent, modifier = Modifier.size(18.dp),
                     )
-                },
-                trailingIcon = if (option == sort.sort) {
-                    {
-                        Icon(
-                            if (sort.reversed) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
-                            contentDescription = null, tint = Immersive.Accent, modifier = Modifier.size(18.dp),
-                        )
-                    }
-                } else null,
-                onClick = {
-                    onDismiss()
-                    onSort(if (option == sort.sort) sort.copy(reversed = !sort.reversed) else TrackOrder(option))
-                },
-            )
-        }
+                }
+            } else null,
+        )
     }
 }
 
