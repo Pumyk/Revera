@@ -57,6 +57,23 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   card (album, release date, label, credits; BitChord's views/likes/comments rows are dropped, Spotify
   publishes no counts). Its rule and action rows follow BitChord's `UpdateAvailableDialog.kt`.
   Reached from both song-options sheets
+- `ui/immersive/player/PlayerSkipMotion.kt`, from `sharedUi/.../ui/player/PlayerSkipMotion.kt` —
+  the skip conveyor (the leading triangle contracts, the trailing one slides into its place, a new
+  one grows behind) and the translucent press disc, on the Immersive transport's previous/next
+  glyphs. The two triangles are read from Material Icons' `FastForward`/`FastRewind` vectors rather
+  than BitChord's Compose Resources drawables, and BitChord's sharedUi foreground flag is replaced
+  by the activity lifecycle
+- `ui/components/IosMenu.kt`, from `app/.../ui/components/IosMenu.kt` — the iOS-style popover menu
+  (frosted panel, rows, quick actions), grown from its anchor; frost is drawn from Orpheon's own
+  haze rather than BitChord's backdrop. Now the sort menu of the Immersive playlist/album pages
+- `ui/immersive/screens/ImmersiveMixesScreen.kt`, from
+  `sharedUi/.../ui/screens/MixesScreen.kt` — the "Mixed for you" page: the named mixes as a grid of
+  station tiles, the daily mixes as a carousel of wider cards, a shelf per mood. BitChord's
+  `KeyedMix`/`HomeShelf`/`ShelfItem`/`UiState` are replaced by a `MixesFeed` of the Spotify home
+  feed's playlist cards, and `groupMixes` sorts Spotify's names (Discover Weekly, Release Radar, On
+  Repeat, Repeat Rewind, Time Capsule, Daylist, Daily Mix N, "<Mood> Mix") rather than YouTube's.
+  Reached from the "See all" of the mixes shelf on the Immersive Home. `TopPicksShelf.kt` is left
+  out: it is 1725 lines tied to BitChord's own YouTube Music shelves, player and card types
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
