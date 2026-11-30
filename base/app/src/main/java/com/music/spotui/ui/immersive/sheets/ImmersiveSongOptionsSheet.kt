@@ -52,6 +52,7 @@ import com.music.spotui.di.Haptics
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.AddToPlaylistSheet
 import com.music.spotui.ui.components.CreditsSheet
+import com.music.spotui.ui.components.SongInfoDialog
 import com.music.spotui.ui.components.DownloadBadge
 import com.music.spotui.ui.components.SavedInSheet
 import com.music.spotui.ui.components.ShareTarget
@@ -88,6 +89,7 @@ fun ImmersiveSongOptionsSheet(
     var showAddTo by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
     var showMeaning by remember { mutableStateOf(false) }
     var showSources by remember { mutableStateOf(false) }
@@ -99,6 +101,7 @@ fun ImmersiveSongOptionsSheet(
     if (showNerd) { com.music.spotui.ui.components.StatsForNerdsSheet(onDismiss = { showNerd = false; onDismiss() }); return }
     if (showSources) { com.music.spotui.ui.components.LyricsSourceSheet(onDismiss = { showSources = false; onDismiss() }); return }
     if (showCredits) { CreditsSheet(song = song, onDismiss = { showCredits = false; onDismiss() }); return }
+    if (showInfo) { SongInfoDialog(song = song) { showInfo = false }; return }
     if (showMeaning) {
         ImmersiveMeaningSheet(song.spotifyTrackId, song.title, song.singer, null, coverUrl = song.coverUri) { showMeaning = false; onDismiss() }
         return
@@ -212,6 +215,7 @@ fun ImmersiveSongOptionsSheet(
             playerViewModel.goToArtist(song.spotifyTrackId, song.singer) { route -> navController.navigate(route) }
         }
         ImmersiveSheetRow(Icons.Rounded.Info, stringResource(R.string.track_credits), enabled = hasId) { showCredits = true }
+        ImmersiveSheetRow(Icons.Rounded.Lightbulb, stringResource(R.string.song_info), enabled = hasId) { showInfo = true }
         if (nowPlaying && hasId && !song.url.startsWith("episode:")) {
             ImmersiveSheetRow(Icons.Rounded.Lightbulb, stringResource(R.string.lyrics_meaning_title)) { showMeaning = true }
         }

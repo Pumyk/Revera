@@ -48,6 +48,15 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   superellipse capsule `SquirclePillShape` and `SQUIRCLE_PILL_EXPONENT`
 - `ui/immersive/components/ImmersiveIosSwitch.kt`, from `app/.../ui/components/IosSwitch.kt` — the
   iOS 26 switch, which `ImmersiveSwitch` and the read-out rows of the Immersive settings now draw
+- `ui/components/PlaylistFilter.kt`, from `app/.../ui/components/PlaylistFilter.kt` — accent-folding,
+  any-order playlist search, now used by `AddToPlaylistSheet` and `QueuePlaylistPicker`
+- `ui/components/QueuePlaylistPicker.kt`, from `app/.../ui/components/QueuePlaylistPicker.kt` — adds
+  the whole queue to a playlist; BitChord's frozen-selection transaction is kept, its device-playlist
+  branch is not ported. Reached from the queue sheet and the Immersive queue panel
+- `ui/components/SongInfoDialog.kt`, from `app/.../ui/components/SongInfoDialog.kt` — the song info
+  card (album, release date, label, credits; BitChord's views/likes/comments rows are dropped, Spotify
+  publishes no counts). Its rule and action rows follow BitChord's `UpdateAvailableDialog.kt`.
+  Reached from both song-options sheets
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is

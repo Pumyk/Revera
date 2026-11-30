@@ -808,4 +808,37 @@
     <string name="settings_sources_none">No extension plays or downloads music yet: Spotify plays everything. Add one in Extensions.</string>
     <string name="ext_settings_header">Extension settings</string>
     <string name="queue_autoplay_heading">Autoplay</string>
+    <string name="settings_account_provider_title">Music account</string>
+    <string name="settings_account_provider_detail">The service your extension plays are counted on and your library is read from. One at a time.</string>
+    <string name="settings_account_provider_none">None</string>
+    <string name="settings_ytm_account_title">YouTube Music account</string>
+    <string name="settings_ytm_signed_in">Signed in</string>
+    <string name="settings_ytm_signed_out">Not signed in: tap to sign in</string>
+    <string name="settings_ytm_sign_out">Sign out of YouTube Music</string>
+    <string name="settings_ytm_sign_in_title">Sign in to YouTube Music</string>
+    <string name="settings_ytm_sync_note">Your YouTube Music library and recommendations, read from your account.</string>
+    <string name="settings_sign_in_close">Close</string>
+    <string name="connect_after_ad">Moves to %1$s once the ad is over</string>
+    <!-- Music videos -->
+    <string name="av_to_video">Switch to video</string>
+    <string name="av_to_audio">Switch to audio</string>
+    <string name="av_toggle_desc">Switch between the song and its music video</string>
+    <string name="video_fullscreen_enter">Full screen</string>
+    <string name="video_fullscreen_exit">Leave full screen</string>
+    <string name="settings_automix_orpheon">New transition planner</string>
+    <string name="settings_automix_orpheon_detail">Smoother blends: both songs ease into a shared tempo and back. Off: the earlier planner.</string>
+    <string name="no_source_message">No source plays “%1$s”.</string>
+    <string name="no_source_message_untitled">No source plays this.</string>
+
+    <!-- Song info dialog (from BitChord): the catalogue facts of a track and its credits. -->
+    <string name="song_info">Song info</string>
+    <string name="song_info_album">Album</string>
+    <string name="song_info_release_date">Release date</string>
+    <string name="song_info_label">Label</string>
+    <string name="song_info_unavailable">Not available</string>
+    <string name="song_info_error">Some information could not be loaded.</string>
+    <string name="song_info_retry">Retry</string>
+    <!-- Queue picker (from BitChord): the whole queue filed into one playlist. -->
+    <string name="queue_playlist_added">Added %1$d of %2$d songs</string>
+    <string name="queue_playlist_partial">%1$s (%2$d incompatible, %3$d already present, %4$d failed)</string>
 </resources>
