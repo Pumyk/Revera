@@ -57,6 +57,9 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.CircularProgressIndicator
@@ -552,7 +555,30 @@ fun QueueSheet(contextName: String, onDismiss: () -> Unit) {
     val shuffle = state.shuffle.value
     var showTimer by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     if (showTimer) SleepTimerSheet { showTimer = false }
+    // The queue as it stands when the picker opens (BitChord's queue → playlist): the current
+    // track, then what plays next, then what was queued by hand.
+    val queueSongs = remember(q) {
+        buildList {
+            q.current?.let(::add)
+            q.nextUp.forEach { add(it.song) }
+            q.queued.forEach { add(it.song) }
+        }
+    }
+    if (adding) {
+        val pickerContext = LocalContext.current
+        QueuePlaylistPicker(
+            songs = queueSongs,
+            title = stringResource(R.string.lbl_add_to_playlist),
+            onNotice = { Toast.makeText(pickerContext, it, Toast.LENGTH_SHORT).show() },
+            // Only an acknowledged write closes the queue sheet too: the picker stays composed
+            // (adding is still true) until the account write has answered.
+            onComplete = { adding = false; onDismiss() },
+            onDismiss = { adding = false },
+        )
+        return
+    }
 
     // The queue rows are all ONE LazyColumn item, so a drag can only scroll the sheet
     // through this state.
@@ -615,6 +641,10 @@ fun QueueSheet(contextName: String, onDismiss: () -> Unit) {
                 }
                 QueueAction(Icons.Outlined.Timer, stringResource(R.string.np_content_desc_sleep_timer), SongPlayer.sleepEndsAt.value != null, Modifier.weight(1f)) {
                     showTimer = true
+                }
+                // The whole queue into a playlist (ported from BitChord): current, next up and queued.
+                QueueAction(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.lbl_playlist), false, Modifier.weight(1f)) {
+                    if (queueSongs.isNotEmpty()) adding = true
                 }
             }
         }

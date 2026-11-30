@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Delete
@@ -110,6 +111,7 @@ fun SongOptionsSheet(
     var showAddTo by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
     var showNerd by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
@@ -155,6 +157,10 @@ fun SongOptionsSheet(
     val episodeKey = com.music.spotui.data.offline.episodeKeyOf(song)
     val downloadKey = episodeKey ?: song.spotifyTrackId
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    // BitChord's song info card: its own window, so it can open over this sheet (and over the
+    // player's window when the menu is opened from there).
+    if (showInfo) SongInfoDialog(song = song) { showInfo = false }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -273,6 +279,8 @@ fun SongOptionsSheet(
                 playerViewModel.goToArtist(song.spotifyTrackId, song.singer) { route -> navController.navigate(route) }
             }
             MenuRow(Icons.Outlined.Info, stringResource(R.string.track_credits), enabled = hasId) { showCredits = true }
+            // The album facts and the credits in one card, as BitChord's Song Info dialog.
+            MenuRow(Icons.Outlined.Article, stringResource(R.string.song_info), enabled = hasId) { showInfo = true }
             // "Not interested": kept on this phone only; the song leaves the queue and lists skip it.
             if (hasId && episodeKey == null) {
                 val hidden = com.music.spotui.data.preferences.HiddenSongs.isHidden(song.spotifyTrackId)

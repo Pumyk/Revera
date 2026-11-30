@@ -42,10 +42,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
+import android.widget.Toast
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
@@ -100,6 +104,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.RepeatIcons
 import com.music.spotui.ui.immersive.Immersive
+import androidx.compose.ui.platform.LocalContext
+import com.music.spotui.ui.components.QueuePlaylistPicker
 import com.music.spotui.ui.screens.ExplicitBadge
 
 /**
@@ -139,6 +145,25 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
     val queue by SongPlayer.engineQueue
     val song = Graph.currentSongState
     val shuffle = song.shuffle.value
+    // The queue filed into a playlist (ported from BitChord's QueuePlaylistPicker): frozen when
+    // the picker opens, written through Orpheon's SpotifySync.
+    var adding by remember { mutableStateOf(false) }
+    if (adding) {
+        val pickerContext = LocalContext.current
+        QueuePlaylistPicker(
+            songs = remember(queue) {
+                buildList {
+                    queue.current?.let(::add)
+                    queue.nextUp.forEach { add(it.song) }
+                    queue.queued.forEach { add(it.song) }
+                }
+            },
+            title = stringResource(R.string.lbl_add_to_playlist),
+            onNotice = { Toast.makeText(pickerContext, it, Toast.LENGTH_SHORT).show() },
+            onComplete = { adding = false },
+            onDismiss = { adding = false },
+        )
+    }
     val repeatMode = SongPlayer.repeatMode.value
     val contextName = SongPlayer.nowPlaying.value.contextName
 
@@ -382,6 +407,7 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
                 },
                 onRepeat = { SongPlayer.cycleRepeat() },
                 onSaveAsPlaylist = if (saveableTrackIds.isNotEmpty()) { { saveDialogOpen = true } } else null,
+                onAddToPlaylist = { if (queue.current != null || queue.nextUp.isNotEmpty() || queue.queued.isNotEmpty()) adding = true },
                 onSurpriseMe = {
                     if (!moodBusy) {
                         moodBusy = true
@@ -662,6 +688,7 @@ private fun QueueHeader(
     onRepeat: () -> Unit,
     onSaveAsPlaylist: (() -> Unit)? = null,
     onSurpriseMe: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -675,6 +702,10 @@ private fun QueueHeader(
         }
         if (onSaveAsPlaylist != null) {
             QueueToggle(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.save_queue_as_playlist), false, onSaveAsPlaylist)
+            Spacer(Modifier.width(8.dp))
+        }
+        if (onAddToPlaylist != null) {
+            QueueToggle(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.lbl_add_to_playlist), false, onAddToPlaylist)
             Spacer(Modifier.width(8.dp))
         }
         QueueToggle(Icons.Rounded.Shuffle, stringResource(R.string.immersive_queue_shuffle), shuffle, onShuffle)
