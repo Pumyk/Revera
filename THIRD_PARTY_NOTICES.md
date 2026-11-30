@@ -39,6 +39,16 @@ GPL-3.0-or-later, and say so in their header:
   helpers and constants) and `sharedUi/src/androidMain/.../ui/player/PlayerPlatformUi.android.kt`
 - `SweptLyricModel.kt`, from `shared/.../data/lyrics/LyricLine.kt` (word timing, lift and glow)
 
+Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under the same licence:
+
+- `look/ContinuousCornerShape.kt`, from `app/.../ui/components/ContinuousCornerShape.kt` — Apple's
+  continuous corner (the squircle) and `continuous()`, which `Immersive.CoverSmall`, `CoverMedium`,
+  `CoverLarge`, `Card`, `Button`, `ImmersiveSheetShape` and `ImmersiveDialogShape` are now cut with
+- `look/SquirclePillShape.kt`, from `sharedUi/.../ui/components/SquirclePillShape.kt` — the
+  superellipse capsule `SquirclePillShape` and `SQUIRCLE_PILL_EXPONENT`
+- `ui/immersive/components/ImmersiveIosSwitch.kt`, from `app/.../ui/components/IosSwitch.kt` — the
+  iOS 26 switch, which `ImmersiveSwitch` and the read-out rows of the Immersive settings now draw
+
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
 adapted from these BitChord files, each named in the header of the Myspoti file that carries it:

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -61,19 +59,18 @@ internal fun ImmersiveExtRow(
     }
 }
 
-/** A switch in the Immersive colours, for the end of a row that also opens something. */
+/**
+ * A switch in the Immersive colours, for the end of a row that also opens something.
+ *
+ * The drawing is BitChord's iOS switch ([com.music.spotui.ui.immersive.components.ImmersiveIosSwitch]):
+ * the platform's own green rather than the accent, which is what makes it read as a switch
+ * instead of a themed toggle.
+ */
 @Composable
 internal fun ImmersiveSwitch(checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Switch(
+    com.music.spotui.ui.immersive.components.ImmersiveIosSwitch(
         checked = checked,
         onCheckedChange = onChecked,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
-            checkedTrackColor = Immersive.Accent,
-            uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = Color(0xFF3A3A3F),
-            uncheckedBorderColor = Color.Transparent,
-        ),
     )
 }
 
