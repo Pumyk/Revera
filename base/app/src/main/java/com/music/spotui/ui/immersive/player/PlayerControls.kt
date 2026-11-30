@@ -9,6 +9,9 @@
  * the glyphs are Material Icons Rounded; the pale player tint is read from the cover colours
  * the mesh backdrop already extracted, and the part of the palette code made of colours
  * published by a streaming service is dropped.
+ *
+ * 2026-11: the skip glyphs now carry BitChord's conveyor (its `PlayerSkipMotion.kt` at a085ac6f),
+ * in place of the static Material skip icons; see `PlayerSkipMotion.kt` in this package.
  */
 package com.music.spotui.ui.immersive.player
 
@@ -43,6 +46,8 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -77,6 +82,7 @@ import app.myspoti.engine.R
 import com.music.spotui.di.Haptics
 import com.music.spotui.ui.immersive.Immersive
 import com.music.spotui.ui.look.MeshPalette
+import com.music.spotui.ui.look.rememberReduceMotion
 import com.music.spotui.ui.look.ThinSlider
 import com.music.spotui.ui.components.RepeatIcons
 import com.music.spotui.ui.components.rememberFrameClock
@@ -225,7 +231,12 @@ private val PLAYER_SKIP_TOUCH_SIZE = 64.dp
  */
 private const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
 
-/** Previous, play/pause, next: bare glyphs, no backgrounds. */
+/**
+ * Previous, play/pause, next: bare glyphs, no backgrounds. The two skips carry BitChord's
+ * conveyor: the leading triangle of the glyph contracts, the trailing one slides into its place
+ * and a new one grows behind, while a translucent disc swells under the press. The playback
+ * actions are still the owner's.
+ */
 @Composable
 internal fun TransportRow(
     isPlaying: Boolean,
@@ -237,6 +248,11 @@ internal fun TransportRow(
 ) {
     val playSize = 88.dp
     val playTouch = 92.dp
+    // The expanded player is the only caller, so the choreography is always live here; it still
+    // stops when the app goes behind the lock screen or the system asks for less motion.
+    val skipMotion = rememberPlayerSkipMotion(active = true, reduceMotion = rememberReduceMotion())
+    val previousPress = remember { MutableInteractionSource() }
+    val nextPress = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier.fillMaxWidth(),
         // SpaceAround, not SpaceEvenly: the outer margins take half a gap.
@@ -244,11 +260,22 @@ internal fun TransportRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TransportGlyph(
-            icon = Icons.Rounded.SkipPrevious,
+            icon = Icons.Rounded.FastRewind,
             contentDescription = stringResource(R.string.immersive_player_previous),
             size = 64.dp,
             touchSize = PLAYER_SKIP_TOUCH_SIZE,
             heightScale = PLAYER_SKIP_HEIGHT_SCALE,
+            interactionSource = previousPress,
+            skipMotion = skipMotion,
+            previous = true,
+            modifier = Modifier.playerSkipPressCircle(
+                motion = skipMotion,
+                interactionSource = previousPress,
+                enabled = true,
+                tint = Color.White,
+                glyphSize = 64.dp,
+                diameter = PLAYER_SKIP_TOUCH_SIZE,
+            ),
             onClick = onPrevious,
         )
         // The spinner and the button hand over in a short fade, not in one frame.
@@ -269,11 +296,21 @@ internal fun TransportRow(
         }
         }
         TransportGlyph(
-            icon = Icons.Rounded.SkipNext,
+            icon = Icons.Rounded.FastForward,
             contentDescription = stringResource(R.string.immersive_player_next),
             size = 64.dp,
             touchSize = PLAYER_SKIP_TOUCH_SIZE,
             heightScale = PLAYER_SKIP_HEIGHT_SCALE,
+            interactionSource = nextPress,
+            skipMotion = skipMotion,
+            modifier = Modifier.playerSkipPressCircle(
+                motion = skipMotion,
+                interactionSource = nextPress,
+                enabled = true,
+                tint = Color.White,
+                glyphSize = 64.dp,
+                diameter = PLAYER_SKIP_TOUCH_SIZE,
+            ),
             onClick = onNext,
         )
     }
@@ -281,7 +318,8 @@ internal fun TransportRow(
 
 /**
  * Transport glyph. The circular clip belongs on the touch target, never on the [Icon]: clipping
- * the icon itself shaves the corners off wide glyphs.
+ * the icon itself shaves the corners off wide glyphs. A [skipMotion] hands the glyph to the
+ * conveyor, which draws the same triangles; the play/pause pair keeps the plain swap.
  */
 @Composable
 private fun TransportGlyph(
@@ -291,29 +329,47 @@ private fun TransportGlyph(
     touchSize: Dp = size,
     onClick: () -> Unit,
     heightScale: Float = 1f,
+    interactionSource: MutableInteractionSource? = null,
+    skipMotion: PlayerSkipMotion? = null,
+    previous: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
+    val press = interactionSource ?: remember { MutableInteractionSource() }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(touchSize)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = press,
                 indication = null,
             ) {
                 Haptics.click()
+                skipMotion?.onTap()
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
         // Play and pause swap as in the Classic player (the skip glyphs never change).
-        com.music.spotui.ui.components.GlyphSwap(icon) { glyph ->
-            Icon(
-                imageVector = glyph,
+        val glyphModifier = Modifier
+            .size(size)
+            .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier)
+        if (skipMotion != null) {
+            PlayerSkipGlyph(
+                motion = skipMotion,
+                icon = icon,
                 contentDescription = contentDescription,
                 tint = Color.White,
-                modifier = Modifier
-                    .size(size)
-                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
+                modifier = glyphModifier,
+                previous = previous,
             )
+        } else {
+            com.music.spotui.ui.components.GlyphSwap(icon) { glyph ->
+                Icon(
+                    imageVector = glyph,
+                    contentDescription = contentDescription,
+                    tint = Color.White,
+                    modifier = glyphModifier,
+                )
+            }
         }
     }
 }
