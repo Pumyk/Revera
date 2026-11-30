@@ -176,6 +176,39 @@ object SpotifySync {
         }, onDone = { ok -> onDone(ok && trackAdded) })
     }
 
+    /**
+     * [createPlaylistWithTrack] for many tracks at once (the queue's "Add to playlist", ported
+     * from BitChord): the same library row at once, then the playlist with every song in one
+     * request. A refused creation takes the row away again; a refused write of the songs keeps
+     * the playlist (it exists) and reports the failure.
+     */
+    fun createPlaylistWithTracks(context: Context, name: String, trackIds: List<String>, folderUri: String? = null, onDone: (Boolean) -> Unit = {}) {
+        val title = name.trim()
+        if (title.isBlank()) { onDone(false); return }
+        val ids = trackIds.filter { it.isNotBlank() }.distinct()
+        val app = context.applicationContext
+        val placeholderId = LibraryEdits.PENDING_PREFIX + pendingIds.incrementAndGet()
+        val edit = LibraryEdits.Add(folderUri, LibraryEntry(
+            spotifyId = placeholderId, name = title,
+            subtitle = app.getString(R.string.lbl_playlist) + ProfileCache.name?.let { " • $it" }.orEmpty(),
+            coverUri = "", isPlaylist = true, uri = placeholderId,
+            addedAt = java.time.Instant.now().toString(),
+        ))
+        var tracksAdded = true
+        LibraryEdits.run(context, edit, write = {
+            val uri = api.playlists.create(title, folderUri)
+            LibraryEdits.resolve(edit, edit.entry.copy(spotifyId = uri.substringAfterLast(':'), uri = uri))
+            Api.HomeCache.libraryRoot = null
+            folderUri?.let { Api.HomeCache.folders.remove(it) }
+            if (ids.isNotEmpty()) {
+                // The playlist exists now: a refused write must not take its row away again.
+                tracksAdded = runCatching { api.playlists.addTracks(uri, ids.map { "spotify:track:$it" }) }
+                    .onFailure { Log.w(TAG, "add ${ids.size} songs to new playlist '$title' failed: ${it.message}") }.isSuccess
+                if (tracksAdded) membershipCache[uri.substringAfterLast(':')] = ConcurrentHashMap.newKeySet<String>().apply { addAll(ids) }
+            }
+        }, onDone = { ok -> onDone(ok && tracksAdded) })
+    }
+
     private suspend fun allTracks(uri: String): List<app.myspoti.api.Track> {
         val out = ArrayList<app.myspoti.api.Track>()
         var offset = 0

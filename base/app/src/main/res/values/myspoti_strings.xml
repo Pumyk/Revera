@@ -810,4 +810,16 @@
     <string name="settings_automix_orpheon_detail">Smoother blends: both songs ease into a shared tempo and back. Off: the earlier planner.</string>
     <string name="no_source_message">No source plays “%1$s”.</string>
     <string name="no_source_message_untitled">No source plays this.</string>
+
+    <!-- Song info dialog (from BitChord): the catalogue facts of a track and its credits. -->
+    <string name="song_info">Song info</string>
+    <string name="song_info_album">Album</string>
+    <string name="song_info_release_date">Release date</string>
+    <string name="song_info_label">Label</string>
+    <string name="song_info_unavailable">Not available</string>
+    <string name="song_info_error">Some information could not be loaded.</string>
+    <string name="song_info_retry">Retry</string>
+    <!-- Queue picker (from BitChord): the whole queue filed into one playlist. -->
+    <string name="queue_playlist_added">Added %1$d of %2$d songs</string>
+    <string name="queue_playlist_partial">%1$s (%2$d incompatible, %3$d already present, %4$d failed)</string>
 </resources>

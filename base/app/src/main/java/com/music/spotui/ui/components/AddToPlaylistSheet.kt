@@ -77,9 +77,10 @@ fun AddToPlaylistSheet(
         // Folders flattened: adding to a playlist does not need the folder tree.
         playlists = EditablePlaylists.loadWithCovers()
     }
-    // Filtered in one pass; accent-insensitive like the other "find" fields of the app.
+    // Filtered in one pass; accent-insensitive like the other "find" fields of the app
+    // (filterPlaylists, ported from BitChord).
     val shown = remember(playlists, query) {
-        playlists.orEmpty().filter { it.id != excludePlaylistId && matchesFind(query, it.name) }
+        filterPlaylists(playlists.orEmpty().filter { it.id != excludePlaylistId }, query) { it.name }
     }
 
     fun addTo(playlist: EditablePlaylist) {
