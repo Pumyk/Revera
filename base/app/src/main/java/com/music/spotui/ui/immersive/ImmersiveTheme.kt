@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import com.music.spotui.ui.look.ImmersiveDisplay
 import com.music.spotui.ui.look.ImmersiveSans
+import com.music.spotui.ui.look.continuous
 
 /*
  * The Immersive look's tokens, shared by every Immersive screen so they read as one app:
@@ -63,11 +64,13 @@ object Immersive {
     val Destructive = Color(0xFFFF453A)
 
     // Shapes.
-    val CoverSmall: Shape = RoundedCornerShape(6.dp)
-    val CoverMedium: Shape = RoundedCornerShape(10.dp)
-    val CoverLarge: Shape = RoundedCornerShape(14.dp)
-    val Card: Shape = RoundedCornerShape(14.dp)
-    val Button: Shape = RoundedCornerShape(14.dp)
+    // Cut continuous, the way BitChord cuts every Immersive surface: a squircle, not a
+    // rounded rectangle, so no corner shows the hard "shoulder" a circular arc leaves.
+    val CoverSmall: Shape = RoundedCornerShape(6.dp).continuous()
+    val CoverMedium: Shape = RoundedCornerShape(10.dp).continuous()
+    val CoverLarge: Shape = RoundedCornerShape(14.dp).continuous()
+    val Card: Shape = RoundedCornerShape(14.dp).continuous()
+    val Button: Shape = RoundedCornerShape(14.dp).continuous()
 
     // Type (Inter, or the phone's system font when chosen in the settings: AppFontPref).
     private class Type(val sans: androidx.compose.ui.text.font.FontFamily, display: androidx.compose.ui.text.font.FontFamily) {
