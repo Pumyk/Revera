@@ -38,6 +38,8 @@ sealed class Routes(
     object Recent : Routes(0, "Recent", "recent")
     /** The "What's New" feed behind the bell on Home. */
     object WhatsNew : Routes(0, "WhatsNew", "whatsnew")
+    /** Every mix of the home feed in one page (BitChord's "Mixed for you" layout); the See all of Home's mixes shelf. */
+    object Mixes : Routes(0, "Mixes", "mixes")
     object Friends : Routes(icon = R.drawable.ic_friends_big, label = "Amis", route = "friends", labelRes = R.string.friends_tab)
     object Settings : Routes(0, "Settings", "settings")
     object Extensions : Routes(0, "Extensions", "extensions")

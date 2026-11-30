@@ -185,8 +185,13 @@ fun ImmersiveHomeScreen(navController: NavController) {
                         item(key = "home:section:$index:${section.title}") {
                             // The lead carousel gets the big cards, unless it is a row of artists.
                             val hero = index == 0 && section.items.none { it is HomeItem.Artist }
+                            // The feed's mixes ("Your top mixes": Discover Weekly, Daily Mix 1...) open
+                            // every mix on its own page from here (see ImmersiveMixesScreen).
+                            val seeAll: (() -> Unit)? =
+                                if (section.isMixesShelf()) ({ navController.navigate(Routes.Mixes.route) }) else null
                             Box(arrivingRow()) {
-                                if (hero) HeroSection(navController, section, playingContext) else ShelfSection(navController, section, playingContext)
+                                if (hero) HeroSection(navController, section, playingContext, seeAll)
+                                else ShelfSection(navController, section, playingContext, seeAll)
                             }
                         }
                     }
@@ -321,9 +326,14 @@ private fun HomeItem.cardSubtitle(): String = when (this) {
 
 /** The lead carousel: big artwork cards with the caption over a scrim, the next one peeking in. */
 @Composable
-private fun HeroSection(navController: NavController, section: HomeSection, playingContext: State<String>) {
+private fun HeroSection(
+    navController: NavController,
+    section: HomeSection,
+    playingContext: State<String>,
+    onSeeAll: (() -> Unit)? = null,
+) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(section.title)
+        SectionHeader(section.title, onSeeAll = onSeeAll)
         BoxWithConstraints {
             // Measured: the card has a ceiling as well as a fraction, and the skeleton agrees.
             val cardWidth = immersiveHeroCardWidth(maxWidth)
@@ -349,9 +359,14 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
 
 /** A titled row of square cards (round for artists). */
 @Composable
-private fun ShelfSection(navController: NavController, section: HomeSection, playingContext: State<String>) {
+private fun ShelfSection(
+    navController: NavController,
+    section: HomeSection,
+    playingContext: State<String>,
+    onSeeAll: (() -> Unit)? = null,
+) {
     val keys = remember(section.items) { homeItemKeys(section.items) }
-    ImmersiveShelf(title = section.title) {
+    ImmersiveShelf(title = section.title, onSeeAll = onSeeAll) {
         items(section.items.size, key = { keys[it] }) { i ->
             val item = section.items[i]
             val hint = remember(item) { { prefetchHomeItem(item) } }

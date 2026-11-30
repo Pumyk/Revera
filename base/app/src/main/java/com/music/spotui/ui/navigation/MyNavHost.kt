@@ -148,6 +148,13 @@ fun MyNavHost(
             if (isImmersive()) com.music.spotui.ui.immersive.pages.ImmersiveWhatsNewScreen(navHostController) else com.music.spotui.ui.screens.WhatsNewScreen(navHostController)
         }
 
+        // Every mix of the home feed on one page (BitChord's "Mixed for you" layout). Its only link is
+        // the "See all" of the mixes shelf on the Immersive Home, which the Classic Home does not draw;
+        // the Classic branch opens Home rather than an empty page.
+        page(Routes.Mixes.route) {
+            if (isImmersive()) com.music.spotui.ui.immersive.screens.ImmersiveMixesScreen(navHostController) else HomeScreen(navHostController)
+        }
+
         page(Routes.Liked.route){
             if (isImmersive()) com.music.spotui.ui.immersive.screens.ImmersiveContextScreen(navHostController, type = "liked", id = "") else ContextScreen(navHostController, type = "liked", id = "")
         }
