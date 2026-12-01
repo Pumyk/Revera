@@ -81,6 +81,11 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   the two gaps around the transport row (`8.dp + spread/2`, `12.dp + spread/2`, capped at 24dp a
   side) rather than sitting above it as a hole. The rest of the file is ported from the earlier
   commit above
+- `ui/immersive/player/PlayerControls.kt` (the scrubber readout only), from
+  `sharedUi/.../ui/player/PlayerControls.kt` — the elapsed and remaining times are drawn under the
+  seek bar lifted by `SCRUBBER_LABEL_LIFT` (9.dp), into the slider's extended touch target, and the
+  source badge is pinned to the centre of the readout between them instead of being stacked below
+  the times. Every callback, the seek drag and the badge's own content are Revera's
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is

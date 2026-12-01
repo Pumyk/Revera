@@ -1,6 +1,11 @@
 /*
  * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later.
  * Modified for Myspoti / Revera.
+ *
+ * PlayerScrubberReadout (times under the bar, source badge pinned between them):
+ * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later,
+ * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/PlayerControls.kt at a085ac6f.
+ * Modified for Revera, 2026-12.
  */
 package com.music.spotui.ui.immersive.player
 
@@ -43,6 +48,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -515,10 +521,26 @@ internal fun PlayerScrubber(
     }
 }
 
-/** Keep the source below the times rather than layering a variable-width badge between them. */
+/** How far [PlayerScrubberReadout] draws its times above the slot they are laid out in. */
+private val SCRUBBER_LABEL_LIFT = 9.dp
+
+/**
+ * The elapsed and remaining times under the bar, with the source badge pinned between them.
+ *
+ * Adapted from BitChord's `PlayerScrubber` (sharedUi/.../ui/player/PlayerControls.kt at a085ac6f,
+ * `SCRUBBER_LABEL_LIFT`): the slider's touch target reaches well past the drawn bar, so the whole
+ * readout is pulled back up under it, and the badge sits on the box's own centre instead of being
+ * squeezed into the gap between the two timestamps — that gap's width changes by a digit's worth
+ * every time a minute rolls over.
+ */
 @Composable
 internal fun PlayerScrubberReadout(times: @Composable () -> Unit, source: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offset(y = -SCRUBBER_LABEL_LIFT),
+        contentAlignment = Alignment.Center,
+    ) {
         times()
         source()
     }
