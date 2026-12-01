@@ -192,11 +192,11 @@ private object Panel {
 /**
  * The sheet the player sits in, as the player sees it: dragged down from the top of the player
  * (the handle, the artwork, the credits) it follows the finger, and lets go with its speed.
+ *
+ * The same two calls the mini player's pull up makes, the other way round — both ends are the one
+ * [MiniPlayerPull] the overlay provides (see PlayerSheetMotion).
  */
-internal interface PlayerSheetDrag {
-    fun drag(delta: Float)
-    fun release(velocity: Float)
-}
+internal typealias PlayerSheetDrag = MiniPlayerPull
 
 internal val LocalPlayerSheetDrag = staticCompositionLocalOf<PlayerSheetDrag?> { null }
 

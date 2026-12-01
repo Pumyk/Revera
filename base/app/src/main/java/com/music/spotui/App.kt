@@ -28,7 +28,12 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.flow.collect
 import androidx.navigation.compose.rememberNavController
 import com.music.spotui.ui.navigation.MainBottomNavigation
 import com.music.spotui.ui.navigation.MyNavHost
@@ -182,13 +187,41 @@ fun App() {
  */
 @Composable
 private fun ImmersiveShell(navController: androidx.navigation.NavHostController) {
+    // Who moves the player when the app does rather than the player itself: a tap's open, the pull
+    // up from the mini player, and every close — see PlayerSheetMotion. Held here, above both the
+    // bar and the player, because the bar pulls the player up before it is in composition.
+    val sheetScope = rememberCoroutineScope()
+    val reduceMotionNow = rememberUpdatedState(com.music.spotui.ui.look.rememberReduceMotion())
+    val playerSheetMotion = remember {
+        com.music.spotui.ui.immersive.player.PlayerSheetMotion(
+            scope = sheetScope,
+            setShown = { com.music.spotui.ui.navigation.PlayerSheet.open.value = it },
+            reduceMotion = { reduceMotionNow.value },
+        )
+    }
+    playerSheetMotion.flingVelocity = with(LocalDensity.current) {
+        com.music.spotui.ui.immersive.player.PLAYER_PULL_FLING_VELOCITY.toPx()
+    }
+    // Whatever asks for the player to open or close — a tap, the back button, a page opened from
+    // inside it — the motion hears it here and carries it out itself.
+    LaunchedEffect(playerSheetMotion) {
+        snapshotFlow { com.music.spotui.ui.navigation.PlayerSheet.open.value }.collect { open ->
+            if (open) playerSheetMotion.open() else playerSheetMotion.close()
+        }
+    }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         com.music.spotui.ui.immersive.shell.ImmersiveBottomChrome(
             navController,
-            miniPlayer = { m -> com.music.spotui.ui.immersive.player.ImmersiveMiniPlayer(m) },
+            miniPlayer = { m ->
+                com.music.spotui.ui.immersive.player.ImmersiveMiniPlayer(
+                    m,
+                    pull = playerSheetMotion,
+                    onExpand = playerSheetMotion::open,
+                )
+            },
             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
         )
-        com.music.spotui.ui.immersive.player.ImmersivePlayerOverlay(navController)
+        com.music.spotui.ui.immersive.player.ImmersivePlayerOverlay(navController, playerSheetMotion)
     }
 }
 
