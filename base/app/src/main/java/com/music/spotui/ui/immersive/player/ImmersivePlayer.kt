@@ -21,6 +21,16 @@
  * to hold back is gone; and the height the sleeve cannot use is handed to the gaps around the
  * transport rather than left as a hole above it, capped at 24dp a side. BitChord's deck and
  * lyric-strip measurement guards are not ported (this player has neither inside that box).
+ *
+ * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later,
+ * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/ArtworkMeshBackdrop.kt at a085ac6f.
+ * Modified for Revera, 2026-12.
+ *
+ * Changes: the backdrop only. [PlayerBackdrop] keeps Revera's palette mesh and draws BitChord's
+ * artwork mesh over it, in place of the mirrored and blurred copy of the cover it used to draw
+ * (alpha 0.44, scale 1.35) and of [PortraitBackdropShade], which the mesh's own scrim replaces. The
+ * seam it is hung from is the sleeve's measured bottom edge, and is left where it was while the
+ * player collapses. The mesh composable itself is in `ArtworkMeshBackdrop.kt`.
  */
 package com.music.spotui.ui.immersive.player
 
@@ -127,7 +137,9 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -691,7 +703,20 @@ fun ImmersivePlayer(
     // transport row (BitChord's controlSpread). Measured in the artwork's box below, spent in
     // PlayerControlsBlock.
     var controlSpread by remember { mutableStateOf(0.dp) }
-    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black).mixWave(mixMotion, Color.White)) {
+    // Where the sleeve ends, and where this player's own box starts, both in window coordinates:
+    // the mesh backdrop holds its first row at the sleeve's bottom edge, so the colour under the
+    // artwork is the colour the artwork ended on. Measured rather than derived, because the
+    // sleeve's top and height are worked out inside a box further down; left where it was while the
+    // player collapses, as BitChord leaves it, since above the seam the mesh holds one colour and a
+    // seam left behind a collapsed sleeve would show nothing at all.
+    var sleeveBottomPx by remember { mutableStateOf(0f) }
+    var playerTopPx by remember { mutableStateOf(0f) }
+    BoxWithConstraints(
+        modifier.fillMaxSize()
+            .onGloballyPositioned { playerTopPx = it.positionInWindow().y }
+            .background(Color.Black)
+            .mixWave(mixMotion, Color.White),
+    ) {
         // Wider than tall (a phone on its side, a tablet), or a large portrait tablet: the cover
         // beside the controls. Very wide windows (DeX, large tablets): the lyrics and the queue
         // open in a third pane instead of over the cover.
@@ -700,7 +725,11 @@ fun ImmersivePlayer(
         val landscape = window.playerSideBySide(maxWidth, maxHeight)
         val sidePane = window.large && maxWidth >= SIDE_PANE_MIN_WIDTH
         val playerWidth = maxWidth
-        PlayerBackdrop(palette, outgoingPalette, blend, state.coverUrl, shownCoverUrl, portrait = !landscape)
+        PlayerBackdrop(
+            palette, outgoingPalette, blend, state.coverUrl, shownCoverUrl,
+            portrait = !landscape,
+            seam = { with(density) { (sleeveBottomPx - playerTopPx).coerceAtLeast(0f).toDp() } },
+        )
         if (canvasUrl != null) {
             com.music.spotui.ui.screens.CanvasVideo(
                 url = canvasUrl,
@@ -839,6 +868,9 @@ fun ImmersivePlayer(
                                 layout(w, h) { placeable.place(0, 0) }
                             }
                             .onSizeChanged { if (panel == Panel.NONE && it.width > 0) coverSwipe.spanPx = it.width + activeGapPx }
+                            .onGloballyPositioned {
+                                if (collapse.value < 0.01f) sleeveBottomPx = it.positionInWindow().y + it.size.height
+                            }
                             .graphicsLayer {
                                 val corner = if (heroMode) 8.dp * p() else 8.dp
                                 shape = RoundedCornerShape(corner)
@@ -1088,13 +1120,6 @@ private val TopHeroScrim = Brush.verticalGradient(
     1.00f to Color.Transparent,
 )
 
-private val PortraitBackdropShade = Brush.verticalGradient(
-    0.00f to Color.Transparent,
-    0.42f to Color.Black.copy(alpha = 0.14f),
-    0.72f to Color.Black.copy(alpha = 0.22f),
-    1.00f to Color.Black.copy(alpha = 0.16f),
-)
-
 /**
  * The Canvas of the song shown, as the Classic player finds it (same view model, cache and
  * settings: Canvases off, data saver, Wi-Fi only, energy saving); null when there is none.
@@ -1116,7 +1141,6 @@ private fun rememberImmersiveCanvas(state: ImmersivePlayerState): String? {
     return (if (canvas.trackId == trackId) canvas.url else known).takeIf { allowed && trackId.isNotBlank() && !state.adPlaying }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun PlayerBackdrop(
     palette: MeshPalette,
@@ -1125,99 +1149,24 @@ private fun PlayerBackdrop(
     trackKey: String,
     coverUrl: String = "",
     portrait: Boolean = false,
+    seam: () -> Dp = { 0.dp },
 ) {
     MeshGradientBackground(
         palette = if (blend == null) palette else lerp(outgoing, palette, blend.progress()),
         trackKey = trackKey,
         colorFadeMillis = if (blend == null) 1400 else 250,
     )
-    if (portrait && coverUrl.isNotBlank()) {
-        GlideImage(
-            model = coverUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = 1.35f
-                    scaleY = -1.35f
-                    alpha = 0.44f
-                },
-            requestBuilderTransform = { it.override(96).transform(BackdropBlurTransformation) },
-        )
-    }
     if (portrait) {
-        Box(Modifier.fillMaxSize().background(PortraitBackdropShade))
-    }
-}
-
-private object BackdropBlurTransformation : com.bumptech.glide.load.resource.bitmap.BitmapTransformation() {
-    private val ID_BYTES = "revera.backdrop.blur.v1".toByteArray(Charsets.UTF_8)
-
-    override fun updateDiskCacheKey(messageDigest: java.security.MessageDigest) {
-        messageDigest.update(ID_BYTES)
-    }
-
-    override fun equals(other: Any?): Boolean = other === this
-    override fun hashCode(): Int = ID_BYTES.contentHashCode()
-
-    override fun transform(
-        pool: com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool,
-        toTransform: android.graphics.Bitmap,
-        outWidth: Int,
-        outHeight: Int,
-    ): android.graphics.Bitmap {
-        val w = toTransform.width.coerceAtLeast(1)
-        val h = toTransform.height.coerceAtLeast(1)
-        val out = pool.get(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        val src = if (toTransform.config == android.graphics.Bitmap.Config.ARGB_8888) toTransform
-        else toTransform.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-        val a = IntArray(w * h)
-        val b = IntArray(w * h)
-        src.getPixels(a, 0, w, 0, 0, w, h)
-        if (src !== toTransform) src.recycle()
-        boxBlur(a, b, w, h, radius = 10)
-        boxBlur(b, a, w, h, radius = 10)
-        out.setPixels(a, 0, w, 0, 0, w, h)
-        return out
-    }
-
-    private fun boxBlur(src: IntArray, dst: IntArray, w: Int, h: Int, radius: Int) {
-        val tmp = IntArray(w * h)
-        val div = radius * 2 + 1
-        for (y in 0 until h) {
-            val row = y * w
-            var sa = 0; var sr = 0; var sg = 0; var sb = 0
-            for (k in -radius..radius) {
-                val c = src[row + k.coerceIn(0, w - 1)]
-                sa += (c ushr 24) and 0xff; sr += (c ushr 16) and 0xff; sg += (c ushr 8) and 0xff; sb += c and 0xff
-            }
-            for (x in 0 until w) {
-                tmp[row + x] = ((sa / div) shl 24) or ((sr / div) shl 16) or ((sg / div) shl 8) or (sb / div)
-                val outC = src[row + (x - radius).coerceIn(0, w - 1)]
-                val inC = src[row + (x + radius + 1).coerceIn(0, w - 1)]
-                sa += ((inC ushr 24) and 0xff) - ((outC ushr 24) and 0xff)
-                sr += ((inC ushr 16) and 0xff) - ((outC ushr 16) and 0xff)
-                sg += ((inC ushr 8) and 0xff) - ((outC ushr 8) and 0xff)
-                sb += (inC and 0xff) - (outC and 0xff)
-            }
-        }
-        for (x in 0 until w) {
-            var sa = 0; var sr = 0; var sg = 0; var sb = 0
-            for (k in -radius..radius) {
-                val c = tmp[k.coerceIn(0, h - 1) * w + x]
-                sa += (c ushr 24) and 0xff; sr += (c ushr 16) and 0xff; sg += (c ushr 8) and 0xff; sb += c and 0xff
-            }
-            for (y in 0 until h) {
-                dst[y * w + x] = ((sa / div) shl 24) or ((sr / div) shl 16) or ((sg / div) shl 8) or (sb / div)
-                val outC = tmp[(y - radius).coerceIn(0, h - 1) * w + x]
-                val inC = tmp[(y + radius + 1).coerceIn(0, h - 1) * w + x]
-                sa += ((inC ushr 24) and 0xff) - ((outC ushr 24) and 0xff)
-                sr += ((inC ushr 16) and 0xff) - ((outC ushr 16) and 0xff)
-                sg += ((inC ushr 8) and 0xff) - ((outC ushr 8) and 0xff)
-                sb += (inC and 0xff) - (outC and 0xff)
-            }
-        }
+        // The sleeve's own colours, hung from where the sleeve stops, instead of the mirrored and
+        // blurred copy of the cover this used to draw (alpha 0.44, scale 1.35): a reflection lines
+        // up column for column with the artwork above it, and that is what gave it away. The palette
+        // backdrop above stays drawn underneath and is what shows until a mesh has been read, so it
+        // is still there as the option it always was. The mesh brings its own scrim (0.06 to 0.30
+        // down the screen), which is what PortraitBackdropShade used to be.
+        ArtworkMeshBackdrop(
+            mesh = rememberArtworkMesh(coverUrl.takeIf { it.isNotBlank() }),
+            seam = seam,
+        )
     }
 }
 

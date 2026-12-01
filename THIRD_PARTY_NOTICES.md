@@ -96,6 +96,17 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   inside the expanded player, so one frost behind the two discs would blur the page under the
   player rather than the sleeve. The discs' layout, clicks, haptics and every callback are Revera's
 
+- `ui/immersive/player/ArtworkMeshBackdrop.kt`, from
+  `sharedUi/.../ui/player/ArtworkMeshBackdrop.kt` — the artwork mesh backdrop: the sleeve averaged
+  into a 6x6 grid of means, the row against the seam kept literal, the rows below it rotated and
+  mirrored, the grid resampled to a 32x32 texture and blurred, drawn as one bilinear image with its
+  0.06-to-0.30 scrim, hung from the sleeve's bottom edge. Canvas frame capture, the AutoMix ambient
+  meshes and their prefetch, `MESH_REFRESH_MS`, the blurred-cover backdrop and Coil are left out —
+  the cover is read with Glide at `di/COVER_DECODE_PX`, and the pixels are averaged from an
+  `IntArray` rather than an `ImageBitmap`. It is drawn over Revera's palette backdrop rather than
+  replacing it, and in `ImmersivePlayer.kt` it takes the place of the mirrored, blurred cover
+  reflection (alpha 0.44, scale 1.35) and of `PortraitBackdropShade`
+
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
 adapted from these BitChord files, each named in the header of the Myspoti file that carries it:
