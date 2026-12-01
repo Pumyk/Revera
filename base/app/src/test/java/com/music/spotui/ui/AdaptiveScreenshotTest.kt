@@ -353,7 +353,15 @@ abstract class AdaptiveScreenshotTest(private val size: String) {
     }
 
     @Test fun immersivePlayerTakesTheFocus() = playerTakesTheFocus(Look.IMMERSIVE) {
-        com.music.spotui.ui.immersive.player.ImmersivePlayerOverlay(rememberNavController())
+        // The overlay is handed the sheet motion by the app shell; this test stands in for it.
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val motion = androidx.compose.runtime.remember {
+            com.music.spotui.ui.immersive.player.PlayerSheetMotion(
+                scope = scope,
+                setShown = { com.music.spotui.ui.navigation.PlayerSheet.open.value = it },
+            )
+        }
+        com.music.spotui.ui.immersive.player.ImmersivePlayerOverlay(rememberNavController(), motion)
     }
 
     /**
