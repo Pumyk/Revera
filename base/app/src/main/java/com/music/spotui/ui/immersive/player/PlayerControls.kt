@@ -6,6 +6,12 @@
  * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later,
  * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/PlayerControls.kt at a085ac6f.
  * Modified for Revera, 2026-12.
+ *
+ * Bottom action row (glyph 26.dp, lit 35.dp / 7.dp tile at 0.62, pill segments 64.dp with 24.dp
+ * glyphs) and the star / ... discs' glass rim and alphas (0.18 rest, 0.34 lit):
+ * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later,
+ * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/PlayerControls.kt at a085ac6f.
+ * Modified for Revera, 2026-12.
  */
 package com.music.spotui.ui.immersive.player
 
@@ -33,6 +39,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -53,6 +60,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -783,7 +791,8 @@ internal fun CircleGlyph(
     active: Boolean = false,
 ) {
     val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.40f else 0.24f,
+        // BitChord's disc alphas: 0.18 at rest, 0.34 lit.
+        targetValue = if (active) 0.34f else 0.18f,
         label = "glyphDisc",
     )
     Box(
@@ -800,6 +809,21 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
+        // Glass's edge: a hairline rim, brighter along the top where the light
+        // would catch it — BitChord's glassRim. Outside the disc's own ink, so it
+        // reads as light on the edge rather than as more of the blend.
+        Box(
+            Modifier
+                .matchParentSize()
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.42f),
+                        1f to Color.White.copy(alpha = 0.14f),
+                    ),
+                    shape = CircleShape,
+                ),
+        )
         Crossfade(
             targetState = icon,
             animationSpec = tween(durationMillis = 180),
@@ -975,8 +999,21 @@ internal fun VolumeRow(volume: PlayerVolume) {
 }
 
 private val BOTTOM_ACTION_SIZE = 44.dp
-private val PILL_SEGMENT_WIDTH = 58.dp
-private val PILL_ICON_SIZE = 23.dp
+
+/** What the lyrics and queue glyphs are drawn at inside [BOTTOM_ACTION_SIZE]. */
+private val BOTTOM_ICON_SIZE = 26.dp
+
+/**
+ * The lit lyrics/queue tile, measured off Apple Music's: the glyph fills about
+ * three quarters of it, its corners about a fifth, and it is the tint at a
+ * little over half strength so the artwork still colours it.
+ */
+private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
+private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
+private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
+
+private val PILL_SEGMENT_WIDTH = 64.dp
+private val PILL_ICON_SIZE = 24.dp
 private const val PILL_SLIDE_MS = 320
 
 private fun pillWidth(segments: Int): Dp = PILL_SEGMENT_WIDTH * segments + 1.dp * (segments - 1)
@@ -1063,8 +1100,6 @@ private fun BottomGlyph(
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            .clip(CircleShape)
-            .background(if (highlighted) LocalPlayerTint.current.copy(alpha = 0.20f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1075,11 +1110,20 @@ private fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
+        // Lit: BitChord's rounded tile rather than a disc filling the touch target.
+        if (highlighted) {
+            Box(
+                Modifier
+                    .size(BOTTOM_ACTIVE_TILE_SIZE)
+                    .clip(RoundedCornerShape(BOTTOM_ACTIVE_TILE_CORNER))
+                    .background(LocalPlayerTint.current.copy(alpha = BOTTOM_ACTIVE_TILE_ALPHA)),
+            )
+        }
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = LocalPlayerTint.current.copy(alpha = if (highlighted) 1f else 0.84f),
-            modifier = Modifier.size(25.dp),
+            modifier = Modifier.size(BOTTOM_ICON_SIZE),
         )
     }
 }

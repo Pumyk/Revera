@@ -86,6 +86,15 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   seek bar lifted by `SCRUBBER_LABEL_LIFT` (9.dp), into the slider's extended touch target, and the
   source badge is pinned to the centre of the readout between them instead of being stacked below
   the times. Every callback, the seek drag and the badge's own content are Revera's
+- `ui/immersive/player/PlayerControls.kt` (the bottom action row and the star / ... discs only),
+  from `sharedUi/.../ui/player/PlayerControls.kt` — `BOTTOM_ICON_SIZE` 26.dp for the lyrics and
+  queue glyphs, the lit state drawn as BitChord's `BOTTOM_ACTIVE_TILE_SIZE` (35.dp) rounded tile
+  with `BOTTOM_ACTIVE_TILE_CORNER` 7.dp at `BOTTOM_ACTIVE_TILE_ALPHA` 0.62 instead of a disc filling
+  the 44.dp touch target, `PILL_SEGMENT_WIDTH` 64.dp and `PILL_ICON_SIZE` 24.dp, and `CircleGlyph`'s
+  disc alphas at BitChord's 0.18 rest / 0.34 lit with its `glassRim` hairline edge (a 1.dp white
+  gradient border, 0.42 to 0.14). `GlassDiscPair` itself is not ported: Revera has no haze source
+  inside the expanded player, so one frost behind the two discs would blur the page under the
+  player rather than the sleeve. The discs' layout, clicks, haptics and every callback are Revera's
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
