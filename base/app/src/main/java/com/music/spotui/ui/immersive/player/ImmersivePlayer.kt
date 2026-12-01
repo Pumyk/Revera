@@ -10,6 +10,17 @@
  * version switching, the lyric strip and the dock are left out. The landscape layout (cover beside
  * the controls), the Canvas behind the player (with the cover opening into it) and the swipe
  * along the cover that changes track (the mini player's) are Myspoti's own.
+ *
+ * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later,
+ * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/NowPlayingScreen.kt at a085ac6f.
+ * Modified for Revera, 2026-12.
+ *
+ * Changes: the sleeve's sizing and the two gaps around the transport row only. The sleeve is
+ * measured from the box's height with the spread it is about to grant added back, so the height
+ * the controls grow into is not taken off the sleeve a second time; the extra 16dp the box used
+ * to hold back is gone; and the height the sleeve cannot use is handed to the gaps around the
+ * transport rather than left as a hole above it, capped at 24dp a side. BitChord's deck and
+ * lyric-strip measurement guards are not ported (this player has neither inside that box).
  */
 package com.music.spotui.ui.immersive.player
 
@@ -96,6 +107,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -165,6 +177,12 @@ private const val COVER_DECODE_PX = 640
 private val ART_TITLE_GAP = 20.dp
 private val ART_BOX_TOP_PAD = 8.dp
 private val DISMISS_STRIP_HEIGHT = 32.dp
+
+/**
+ * How far the sleeve's unused height may push the two gaps around the transport row apart,
+ * each gap taking half of it (BitChord's CONTROL_GAP_SPREAD_MAX).
+ */
+private val CONTROL_GAP_SPREAD_MAX = 24.dp
 
 /** The player's side margin. Scrollable panels reach back across it. */
 internal val PLAYER_GUTTER = 30.dp
@@ -669,6 +687,10 @@ fun ImmersivePlayer(
     // the clip stays full screen, so the controls sprang about over it and the wave crossed the
     // video (reported as the end of the mix bugging on a Canvas).
     val mixMotion = state.mixPulse.takeIf { panel == Panel.NONE && !canvasOn }
+    // How much of the height the sleeve cannot use has been handed to the two gaps around the
+    // transport row (BitChord's controlSpread). Measured in the artwork's box below, spent in
+    // PlayerControlsBlock.
+    var controlSpread by remember { mutableStateOf(0.dp) }
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black).mixWave(mixMotion, Color.White)) {
         // Wider than tall (a phone on its side, a tablet), or a large portrait tablet: the cover
         // beside the controls. Very wide windows (DeX, large tablets): the lyrics and the queue
@@ -749,10 +771,25 @@ fun ImmersivePlayer(
                 BoxWithConstraints(Modifier.weight(1f, fill = !window.large).heightIn(max = blockMax).fillMaxWidth()) {
                     val contentWidth = minOf(maxWidth - PLAYER_GUTTER * 2, PLAYER_MAX_WIDTH)
                     val left = (maxWidth - contentWidth) / 2
-                    val fullArt = minOf(contentWidth, maxHeight - ART_BOX_TOP_PAD - titleGap - HEADER_HEIGHT - 16.dp)
+                    // The box's height with the spread it is about to grant added back: the sleeve
+                    // and the slack below are both worked out from this rather than from the box as
+                    // it actually stands, so the height the controls have grown into is not taken
+                    // off the sleeve a second time and the two cannot chase each other pass after
+                    // pass (BitChord's cancellation).
+                    val roomy = maxHeight - ART_BOX_TOP_PAD + controlSpread
+                    // The sleeve is square, so it is bounded by whichever axis runs out first: the
+                    // player's width on a phone, or the height left once the title row has had its
+                    // own. The top pad is taken once, off [roomy], and nothing is held back.
+                    val wantArt = minOf(contentWidth, roomy - titleGap - HEADER_HEIGHT)
+                    // Held to what the box has actually got, for the single frame it takes the gaps
+                    // below to catch up with a change in their own height.
+                    val fullArt = minOf(wantArt, maxHeight - ART_BOX_TOP_PAD - titleGap - HEADER_HEIGHT)
                         .coerceAtLeast(THUMB_SIZE)
-                    val spare = (maxHeight - ART_BOX_TOP_PAD - fullArt - titleGap - HEADER_HEIGHT - 16.dp)
+                    val spare = (maxHeight - ART_BOX_TOP_PAD - fullArt - titleGap - HEADER_HEIGHT)
                         .coerceAtLeast(0.dp)
+                    // What's left over once the sleeve, the gap above the title row and the title row
+                    // have had theirs. Centred, it used to land above the sleeve as one wide hole.
+                    val slack = (roomy - wantArt - titleGap - HEADER_HEIGHT).coerceAtLeast(0.dp)
                     val groupTop = spare / 2
                     val heroBleedTop = statusTop + DISMISS_STRIP_HEIGHT
                     val heroBottomInBox = ART_BOX_TOP_PAD + spare + fullArt + ART_TITLE_GAP * 0.65f
@@ -764,6 +801,14 @@ fun ImmersivePlayer(
                     fun titleTop(): Dp = ART_BOX_TOP_PAD + lerp(spare + fullArt + titleGap, 0.dp, p())
                     fun titleStart(): Dp = lerp(0.dp, THUMB_SIZE + 12.dp, p())
                     val scrolls by remember { derivedStateOf { collapse.value < 0.01f } }
+                    // Handed to the two gaps around the transport row instead, which is where a tall
+                    // screen should be doing its breathing. Assigned, not added to: [slack] is
+                    // stated in terms the spread cannot move. Not measured while the sleeve is
+                    // travelling, nor under the hero cover, whose artwork is sized off the width.
+                    if (!heroMode && panel == Panel.NONE && scrolls) {
+                        val target = (slack.coerceAtMost(CONTROL_GAP_SPREAD_MAX * 2) / 2) * 2
+                        if (target != controlSpread) SideEffect { controlSpread = target }
+                    }
 
                     val panelAlpha = { ((p() - 0.6f) / 0.4f).coerceIn(0f, 1f) }
                     Crossfade(
@@ -981,6 +1026,7 @@ fun ImmersivePlayer(
                         onOpenDevices = { showDevices = true },
                         onSource = { showQuality = true },
                         onSourceLong = { showNerd = true },
+                        controlSpread = controlSpread,
                     )
                 }
                 }
@@ -1293,6 +1339,7 @@ private fun PlayerControlsBlock(
     onSource: (() -> Unit)? = null,
     onSourceLong: (() -> Unit)? = null,
     compact: Boolean = false,
+    controlSpread: Dp = 0.dp,
 ) {
     PlayerScrubber(
         state = state,
@@ -1300,7 +1347,10 @@ private fun PlayerControlsBlock(
         onSource = onSource,
         onSourceLong = onSourceLong,
     )
-    Spacer(Modifier.height(8.dp))
+    // The transport rides midway between the two blocks it separates, and takes half the sleeve's
+    // unused height on each side (BitChord): the pair adds up to the spread exactly, which is what
+    // the artwork's box counts on.
+    Spacer(Modifier.height(8.dp + controlSpread / 2))
     TransportRow(
         isPlaying = state.playing,
         isLoading = state.buffering,
@@ -1309,7 +1359,7 @@ private fun PlayerControlsBlock(
         onNext = onNextStep,
         compact = compact,
     )
-    Spacer(Modifier.height(if (showVolume) 12.dp else 6.dp))
+    Spacer(Modifier.height((if (showVolume) 12.dp else 6.dp) + controlSpread / 2))
     if (showVolume) {
         VolumeRow(volume)
         Spacer(Modifier.height(6.dp))

@@ -74,6 +74,13 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
   Repeat, Repeat Rewind, Time Capsule, Daylist, Daily Mix N, "<Mood> Mix") rather than YouTube's.
   Reached from the "See all" of the mixes shelf on the Immersive Home. `TopPicksShelf.kt` is left
   out: it is 1725 lines tied to BitChord's own YouTube Music shelves, player and card types
+- `ui/immersive/player/ImmersivePlayer.kt` (artwork sizing and control spacing only), from
+  `sharedUi/.../ui/player/NowPlayingScreen.kt` — the sleeve is measured from the box's height with
+  the spread it is about to grant added back (`roomy = maxHeight + controlSpread`), so the height
+  the controls grow into is not taken off it a second time, and the height it cannot use goes to
+  the two gaps around the transport row (`8.dp + spread/2`, `12.dp + spread/2`, capped at 24dp a
+  side) rather than sitting above it as a hole. The rest of the file is ported from the earlier
+  commit above
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
