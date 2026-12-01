@@ -922,4 +922,9 @@
     <string name="mixes_title">Mixes</string>
     <string name="mixes_yours">Made for you</string>
     <string name="mixes_none">No mixes yet. Spotify builds these from what you listen to.</string>
+    <string name="lbl_playlist">Playlist</string>
+    <string name="lbl_add_to_playlist">Add to a playlist</string>
+    <string name="lbl_new_playlist">New playlist</string>
+    <string name="lbl_create">Create</string>
+    <string name="lbl_cancel">Cancel</string>
 </resources>
