@@ -274,7 +274,7 @@ private fun prefetchHomeItem(item: HomeItem) {
     }
 }
 
-private fun onHomeItemClick(navController: NavController, item: HomeItem) {
+internal fun onHomeItemClick(navController: NavController, item: HomeItem) {
     when (item) {
         is HomeItem.Album -> navController.navigate(albumRoute(item.name, item.artists.ifBlank { item.subtitle }, item.id))
         is HomeItem.Artist -> navController.navigate(artistRoute(item.name, item.id))
