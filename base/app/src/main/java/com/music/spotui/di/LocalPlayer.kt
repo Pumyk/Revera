@@ -341,6 +341,9 @@ object LocalPlayer {
      * Resolves the next item's audio ahead (ExtensionAudio keeps the answer for its data source),
      * and reads its start: the first bytes of a url (StreamHead), the index and first segment of a
      * DASH answer, so a skip starts at once, then the song itself into the cache (ExtStreamCache).
+     * The song after the next one has its answer asked too, and nothing more of it (afterUri):
+     * two songs ahead is what a fast run of skips reaches, which is what BitChord's read-ahead
+     * covers (AudioCache.QUEUE_DEPTH) and what this did not.
      * Off a metered network only, apart from the answer and the DASH index; the next song
      * changing abandons it.
      */
@@ -350,6 +353,12 @@ object LocalPlayer {
         if (i == C.INDEX_UNSET) return
         val uri = p.getMediaItemAt(i).localConfiguration?.uri ?: return
         if (uri.scheme != com.music.spotui.extensions.ExtensionAudio.SCHEME) return
+        // The item after the next one, if the queue has one and an extension streams it: its
+        // answer is all that is asked of it (see AFTER_ASK_STAGGER_MS).
+        val afterUri = if (i + 1 < p.mediaItemCount) {
+            p.getMediaItemAt(i + 1).localConfiguration?.uri
+                ?.takeIf { it.scheme == com.music.spotui.extensions.ExtensionAudio.SCHEME }
+        } else null
         ahead = prefetch.launch {
             // Not at once: a song skipped in its first seconds would have cost its source an ask
             // for nothing, and sources limit how often they are asked (the song is asked anyway
@@ -360,6 +369,17 @@ object LocalPlayer {
             runCatching {
                 val s = com.music.spotui.extensions.ExtensionAudio.resolve(uri, ahead = true) ?: return@launch
                 val cheap = !com.music.spotui.data.DataSaver.metered
+                // The song after the next one: asked now that the next one's answer is in hand, so
+                // it can never be what a skip to that song waits on. Its own job, because the head
+                // and the whole-song read below take seconds and would otherwise hold it back, and
+                // its answer only: the bytes are for the song a skip reaches first, and
+                // [com.music.spotui.data.offline.StreamHead] keeps one head — fetching this one's
+                // would drop the next one's. Asked on a metered network as the answer above is:
+                // an address is a few bytes, the song itself is not (see the read below).
+                if (afterUri != null) launch {
+                    kotlinx.coroutines.delay(AFTER_ASK_STAGGER_MS)
+                    if (isActive) runCatching { com.music.spotui.extensions.ExtensionAudio.resolve(afterUri, ahead = true) }
+                }
                 if (s.manifest != null) {
                     val live = com.music.spotui.data.offline.DashLive.open(s.manifest!!, s.headers, com.music.spotui.data.offline.OfflineDownloader.DownloadUa)
                     if (cheap && isActive) live.warm()
@@ -377,6 +397,13 @@ object LocalPlayer {
     }
 
     private const val AHEAD_DELAY_MS = 10_000L
+
+    /**
+     * Between the next song's answer and the song-after-next's ask: the extension's thread is
+     * answering one song at a time, and the ask that matters is the one already out (BitChord
+     * staggers its own queue resolves the same way, AudioCache.QUEUE_RESOLVE_STAGGER_MS).
+     */
+    private const val AFTER_ASK_STAGGER_MS = 500L
 
     /**
      * The audio-source extensions changed (see SongPlayer.audioSourcesChanged): the next song is
