@@ -89,12 +89,17 @@ Ported later, from BitChord at commit `a085ac6f` (BitChord 1.10.1), and under th
 - `ui/immersive/player/PlayerControls.kt` (the bottom action row and the star / ... discs only),
   from `sharedUi/.../ui/player/PlayerControls.kt` — `BOTTOM_ICON_SIZE` 26.dp for the lyrics and
   queue glyphs, the lit state drawn as BitChord's `BOTTOM_ACTIVE_TILE_SIZE` (35.dp) rounded tile
-  with `BOTTOM_ACTIVE_TILE_CORNER` 7.dp at `BOTTOM_ACTIVE_TILE_ALPHA` 0.62 instead of a disc filling
-  the 44.dp touch target, `PILL_SEGMENT_WIDTH` 64.dp and `PILL_ICON_SIZE` 24.dp, and `CircleGlyph`'s
-  disc alphas at BitChord's 0.18 rest / 0.34 lit with its `glassRim` hairline edge (a 1.dp white
-  gradient border, 0.42 to 0.14). `GlassDiscPair` itself is not ported: Revera has no haze source
-  inside the expanded player, so one frost behind the two discs would blur the page under the
-  player rather than the sleeve. The discs' layout, clicks, haptics and every callback are Revera's
+  with `BOTTOM_ACTIVE_TILE_CORNER` 7.dp at `BOTTOM_ACTIVE_TILE_ALPHA` 0.62 instead of a disc
+  filling the 44.dp touch target, the glyph cut out of that tile with BitChord's `BlendMode.SrcOut`
+  draw (the glyph is drawn first and the tile blended over it in an offscreen layer, so the tile
+  keeps only where the glyph is not and the backdrop shows through it), `PILL_SEGMENT_WIDTH` 64.dp
+  and `PILL_ICON_SIZE` 24.dp, and `CircleGlyph`'s disc alphas at BitChord's 0.18 rest / 0.34 lit
+  with its `glassRim` hairline edge (a 1.dp white gradient border, 0.42 to 0.14). `GlassDiscPair`
+  itself is not ported: the expanded player records itself only for the glass sheets opened over
+  it, and a glass inside that recording is refused the sample (PageBackdrop's `isInsideSource`
+  guard — it would draw the page into itself) and falls back to a flat `Immersive.GlassFill`,
+  while Haze's fallback would blur the page under the player rather than the sleeve. The discs'
+  layout, clicks, haptics and every callback are Revera's
 
 - `ui/immersive/player/ArtworkMeshBackdrop.kt`, from
   `sharedUi/.../ui/player/ArtworkMeshBackdrop.kt` — the artwork mesh backdrop: the sleeve averaged

@@ -1242,6 +1242,11 @@ private fun RowScope.PlayerCredits(
         }
     }
     Spacer(Modifier.width(10.dp))
+    // BitChord's GlassDiscPair — one frost behind both discs — is not ported, and cannot be as
+    // things stand: the player records itself only for the glass sheets opened over it, and a glass
+    // inside that recording is refused the sample (PageBackdrop's isInsideSource guard: it would
+    // draw the page into itself) and falls back to a flat fill; Haze's fallback would blur the page
+    // under the player, not the sleeve. See THIRD_PARTY_NOTICES.md.
     val actionsWidth by animateDpAsState(
         if (onMore != null || onCollapseLyrics != null) 76.dp else 34.dp,
         tween(if (com.music.spotui.ui.look.rememberReduceMotion()) 0 else PANEL_TRAVEL_MS),

@@ -7,8 +7,9 @@
  * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/PlayerControls.kt at a085ac6f.
  * Modified for Revera, 2026-12.
  *
- * Bottom action row (glyph 26.dp, lit 35.dp / 7.dp tile at 0.62, pill segments 64.dp with 24.dp
- * glyphs) and the star / ... discs' glass rim and alphas (0.18 rest, 0.34 lit):
+ * Bottom action row (glyph 26.dp, lit 35.dp / 7.dp tile at 0.62 with the glyph cut out of it by
+ * `BlendMode.SrcOut`, pill segments 64.dp with 24.dp glyphs) and the star / ... discs' glass rim
+ * and alphas (0.18 rest, 0.34 lit):
  * Adapted from BitChord (https://github.com/kushagrasinghx/BitChord), GPL-3.0-or-later,
  * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/PlayerControls.kt at a085ac6f.
  * Modified for Revera, 2026-12.
@@ -90,7 +91,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1097,9 +1100,34 @@ private fun BottomGlyph(
     onClick: () -> Unit,
     highlighted: Boolean = false,
 ) {
+    val tint = LocalPlayerTint.current
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
+            // Lit, BitChord's way: a rounded tile with the glyph cut out of it, the backdrop
+            // showing through. The glyph is drawn first and the tile over it with SrcOut, which
+            // keeps the tile only where the glyph is not. Offscreen only while lit, so an unlit
+            // glyph costs no extra layer — the blend's own layer serves as that offscreen.
+            .then(
+                if (highlighted) {
+                    Modifier
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
+                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
+                            drawRoundRect(
+                                color = tint.copy(alpha = BOTTOM_ACTIVE_TILE_ALPHA),
+                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                                size = Size(side, side),
+                                cornerRadius = CornerRadius(corner, corner),
+                                blendMode = BlendMode.SrcOut,
+                            )
+                        }
+                } else {
+                    Modifier
+                },
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1110,19 +1138,12 @@ private fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Lit: BitChord's rounded tile rather than a disc filling the touch target.
-        if (highlighted) {
-            Box(
-                Modifier
-                    .size(BOTTOM_ACTIVE_TILE_SIZE)
-                    .clip(RoundedCornerShape(BOTTOM_ACTIVE_TILE_CORNER))
-                    .background(LocalPlayerTint.current.copy(alpha = BOTTOM_ACTIVE_TILE_ALPHA)),
-            )
-        }
+        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the layer the tile is
+        // blended against, and that layer is blended as a whole.
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = LocalPlayerTint.current.copy(alpha = if (highlighted) 1f else 0.84f),
+            tint = tint.copy(alpha = if (highlighted) 1f else 0.84f),
             modifier = Modifier.size(BOTTOM_ICON_SIZE),
         )
     }
